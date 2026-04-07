@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artemis II — Aventura Espacial</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --space: #020817;
+  --deep: #050e25;
+  --panel: rgba(10,20,50,0.85);
+  --blue: #3b9eff;
+  --blue2: #1a6fd4;
+  --gold: #f5b731;
+  --green: #2de08a;
+  --red: #ff4e4e;
+  --text: #e8f0ff;
+  --muted: #7a9bc8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Exo 2', sans-serif;
+  background: var(--space);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+#stars-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 1.2rem; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(2,8,23,0.95);
+  border-bottom: 1px solid rgba(59,158,255,0.2);
+  backdrop-filter: blur(8px);
+  padding: 0.7rem 1.5rem;
+  display: flex; align-items: center; gap: 1rem;
+  flex-wrap: wrap;
+}
+.nav-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; font-weight: 700;
+  color: var(--blue); letter-spacing: 2px;
+}
+.nav-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.nav-tab {
+  font-family: 'Exo 2', sans-serif;
+  font-size: 12px; padding: 5px 12px;
+  background: transparent;
+  border: 1px solid rgba(59,158,255,0.25);
+  border-radius: 20px; color: var(--muted);
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-tab:hover, .nav-tab.active {
+  background: rgba(59,158,255,0.15);
+  border-color: var(--blue); color: var(--text);
+}
+
+.screen { display: none; padding: 2rem 0 5rem; }
+.screen.active { display: block; }
+
+.hero { text-align: center; padding: 2.5rem 0 1.5rem; }
+.hero-badge {
+  display: inline-block;
+  font-family: 'Orbitron', monospace;
+  font-size: 10px; letter-spacing: 3px;
+  color: var(--gold);
+  border: 1px solid rgba(245,183,49,0.4);
+  padding: 4px 14px; border-radius: 20px;
+  margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  font-weight: 900; line-height: 1.1;
+  background: linear-gradient(135deg, #fff 30%, var(--blue) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 1rem;
+}
+.hero-sub {
+  font-size: 1rem; color: var(--muted);
+  max-width: 520px; margin: 0 auto 2rem; line-height: 1.7;
+}
+.btn-launch {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px; letter-spacing: 2px;
+  padding: 13px 32px;
+  background: linear-gradient(135deg, var(--blue2), var(--blue));
+  border: none; border-radius: 4px;
+  color: #fff; cursor: pointer;
+  transition: all 0.2s; text-transform: uppercase;
+  box-shadow: 0 0 20px rgba(59,158,255,0.4);
+}
+.btn-launch:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(59,158,255,0.6); }
+
+.planet-wrap {
+  position: relative; width: 200px; height: 200px; margin: 1.5rem auto;
+}
+.planet {
+  width: 180px; height: 180px; border-radius: 50%;
+  position: absolute; top: 10px; left: 10px; overflow: hidden;
+  background: radial-gradient(circle at 35% 35%, #4db8ff, #1a6fd4 50%, #020817);
+}
+.planet img { width: 100%; height: 100%; object-fit: cover; }
+.planet-ring {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: 50%; border: 1px solid rgba(59,158,255,0.4);
+  animation: spin 20s linear infinite;
+}
+.planet-ring2 {
+  position: absolute; top: -10px; left: -10px;
+  width: calc(100% + 20px); height: calc(100% + 20px);
+  border-radius: 50%; border: 1px solid rgba(59,158,255,0.15);
+  animation: spin 35s linear infinite reverse;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem; margin: 2rem 0;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid rgba(59,158,255,0.15);
+  border-radius: 8px; padding: 1.25rem;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.card:hover { border-color: rgba(59,158,255,0.4); transform: translateY(-3px); }
+.card-icon { font-size: 1.8rem; margin-bottom: 0.6rem; }
+.card-num {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.6rem; color: var(--blue); margin-bottom: 4px; font-weight: 700;
+}
+.card-label { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+.crew-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 1rem; margin: 1.5rem 0;
+}
+.crew-card {
+  background: var(--panel);
+  border: 1px solid rgba(59,158,255,0.15);
+  border-radius: 8px; padding: 1.25rem;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+}
+.crew-card:hover { border-color: var(--blue); }
+.crew-card.selected {
+  border-color: var(--gold);
+  background: rgba(245,183,49,0.07);
+  box-shadow: 0 0 16px rgba(245,183,49,0.2);
+}
+.crew-avatar {
+  width: 60px; height: 60px; border-radius: 50%;
+  margin: 0 auto 10px;
+  background: rgba(59,158,255,0.12);
+  border: 2px solid rgba(59,158,255,0.3);
+  display: flex; align-items: center; justify-content: center; font-size: 1.7rem;
+}
+.crew-name {
+  font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700;
+  color: var(--text); margin-bottom: 4px; letter-spacing: 0.5px;
+}
+.crew-role { font-size: 11px; color: var(--muted); }
+.crew-country {
+  display: inline-block; font-size: 10px;
+  padding: 2px 8px; border-radius: 20px; margin-top: 6px;
+  background: rgba(59,158,255,0.12); color: var(--blue);
+}
+.crew-info-box {
+  background: var(--panel);
+  border: 1px solid rgba(245,183,49,0.3);
+  border-radius: 8px; padding: 1.25rem; margin-top: 1rem; display: none;
+}
+.crew-info-name {
+  font-family: 'Orbitron', monospace; font-size: 13px; color: var(--gold); margin-bottom: 6px;
+}
+.crew-info-bio { font-size: 0.88rem; color: var(--muted); line-height: 1.7; }
+
+.nasa-gallery {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem; margin: 1.5rem 0;
+}
+.nasa-img-card {
+  border-radius: 8px; overflow: hidden;
+  border: 1px solid rgba(59,158,255,0.15);
+  cursor: pointer; transition: transform 0.2s, border-color 0.2s;
+}
+.nasa-img-card:hover { transform: scale(1.02); border-color: var(--blue); }
+.nasa-img-card img {
+  width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block;
+  background: #0a1428;
+}
+.nasa-img-caption {
+  padding: 10px 12px; background: var(--panel);
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+
+#lightbox {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(0,0,0,0.93);
+  display: none; align-items: center; justify-content: center; padding: 1rem; cursor: pointer;
+}
+#lightbox.open { display: flex; flex-direction: column; gap: 1rem; }
+#lightbox img { max-width: 90vw; max-height: 80vh; border-radius: 6px; object-fit: contain; }
+#lightbox-caption { font-size: 13px; color: var(--muted); text-align: center; max-width: 600px; }
+
+#traj-canvas-wrap {
+  background: var(--deep); border: 1px solid rgba(59,158,255,0.2);
+  border-radius: 8px; overflow: hidden; margin: 1.25rem 0;
+}
+#traj-canvas { display: block; width: 100%; }
+
+.traj-controls {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem;
+}
+.traj-info {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px; margin-top: 1rem;
+}
+.traj-stat {
+  background: var(--panel); border: 1px solid rgba(59,158,255,0.1);
+  border-radius: 6px; padding: 10px 14px;
+}
+.traj-stat-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.traj-stat-val {
+  font-family: 'Orbitron', monospace; font-size: 14px; color: var(--blue); font-weight: 700;
+}
+
+#game-wrap {
+  background: var(--deep); border: 1px solid rgba(59,158,255,0.2);
+  border-radius: 8px; overflow: hidden; margin: 1.25rem 0; position: relative;
+}
+#game-canvas { display: block; width: 100%; }
+#game-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: rgba(2,8,23,0.88);
+}
+#game-overlay h2 {
+  font-family: 'Orbitron', monospace; font-size: 1.4rem; color: var(--blue); margin-bottom: 0.75rem;
+}
+#game-overlay p { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.88rem; text-align: center; padding: 0 2rem; line-height: 1.7; }
+.game-hud {
+  position: absolute; top: 10px; left: 12px; right: 12px;
+  display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+}
+.hud-stat { font-family: 'Orbitron', monospace; font-size: 11px; color: var(--blue); }
+
+.quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.quiz-progress-wrap {
+  background: rgba(59,158,255,0.1); border-radius: 99px; height: 5px; margin-bottom: 1.5rem; overflow: hidden;
+}
+.quiz-progress-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue2), var(--blue)); transition: width 0.4s ease;
+}
+.q-text { font-size: 1.05rem; font-weight: 600; color: var(--text); margin-bottom: 1.25rem; line-height: 1.6; }
+.q-opt {
+  display: block; width: 100%;
+  background: var(--panel);
+  border: 1px solid rgba(59,158,255,0.2);
+  border-radius: 6px; padding: 12px 16px;
+  font-size: 14px; color: var(--text);
+  cursor: pointer; text-align: left; margin-bottom: 8px;
+  font-family: 'Exo 2', sans-serif; transition: all 0.15s;
+}
+.q-opt:hover:not(:disabled) { background: rgba(59,158,255,0.1); border-color: var(--blue); }
+.q-opt.correct { background: rgba(45,224,138,0.12); border-color: var(--green); color: var(--green); }
+.q-opt.wrong { background: rgba(255,78,78,0.1); border-color: var(--red); color: var(--red); }
+.q-opt:disabled { cursor: default; }
+.q-feedback {
+  padding: 12px 16px; border-radius: 6px; font-size: 13px; line-height: 1.6; margin-top: 8px; display: none;
+}
+.q-feedback.ok { background: rgba(45,224,138,0.08); border: 1px solid rgba(45,224,138,0.3); color: var(--green); }
+.q-feedback.ko { background: rgba(255,78,78,0.08); border: 1px solid rgba(255,78,78,0.25); color: #ff8a8a; }
+
+.result-ring {
+  width: 110px; height: 110px; border-radius: 50%;
+  border: 3px solid var(--blue); box-shadow: 0 0 20px rgba(59,158,255,0.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin: 0 auto 1.5rem;
+}
+.result-ring-num { font-family: 'Orbitron', monospace; font-size: 2rem; font-weight: 900; color: var(--blue); line-height: 1; }
+.result-ring-label { font-size: 11px; color: var(--muted); }
+.stars-row { display: flex; gap: 6px; justify-content: center; margin-bottom: 1.5rem; font-size: 1.8rem; }
+
+.sec-title {
+  font-family: 'Orbitron', monospace; font-size: 1rem; font-weight: 700;
+  color: var(--blue); margin-bottom: 1rem; letter-spacing: 1px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-title::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(59,158,255,0.4), transparent);
+}
+
+.btn-space {
+  font-family: 'Orbitron', monospace; font-size: 11px; letter-spacing: 1px;
+  padding: 10px 20px; background: transparent;
+  border: 1px solid rgba(59,158,255,0.4);
+  border-radius: 4px; color: var(--blue); cursor: pointer; transition: all 0.2s;
+}
+.btn-space:hover { background: rgba(59,158,255,0.1); border-color: var(--blue); }
+.btn-space.solid {
+  background: linear-gradient(135deg, var(--blue2), var(--blue));
+  border-color: var(--blue); color: #fff; box-shadow: 0 0 16px rgba(59,158,255,0.35);
+}
+.btn-space.solid:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(59,158,255,0.55); }
+
+.exp-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.exp-tab {
+  font-family: 'Exo 2', sans-serif; font-size: 12px; padding: 6px 13px;
+  background: transparent; border: 1px solid rgba(59,158,255,0.2);
+  border-radius: 4px; color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.exp-tab:hover, .exp-tab.active { background: rgba(59,158,255,0.1); border-color: var(--blue); color: var(--text); }
+.fact-panel { display: none; }
+.fact-panel.active { display: block; }
+.fact-item {
+  background: var(--panel); border: 1px solid rgba(59,158,255,0.1);
+  border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 0.75rem;
+}
+.fact-item-title {
+  font-family: 'Orbitron', monospace; font-size: 10px; color: var(--blue);
+  letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase;
+}
+.fact-item-body { font-size: 0.88rem; color: var(--muted); line-height: 1.7; }
+.big-num {
+  font-family: 'Orbitron', monospace; font-size: 2rem; color: var(--blue);
+  font-weight: 900; display: block; margin-bottom: 4px;
+}
+
+input[type=range] { accent-color: var(--blue); width: 100%; }
+
+@media (max-width: 540px) {
+  .crew-grid { grid-template-columns: repeat(2, 1fr); }
+  nav { gap: 6px; }
+  .nav-logo { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<nav>
+  <div class="nav-logo">ARTEMIS II</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goTo('home')">Inicio</button>
+    <button class="nav-tab" onclick="goTo('crew')">Tripulación</button>
+    <button class="nav-tab" onclick="goTo('explorer')">Explorar</button>
+    <button class="nav-tab" onclick="goTo('gallery')">Fotos</button>
+    <button class="nav-tab" onclick="goTo('sim')">Trayectoria</button>
+    <button class="nav-tab" onclick="goTo('game')">Juego</button>
+    <button class="nav-tab" onclick="goTo('quiz')">Quiz</button>
+  </div>
+</nav>
+
+<div id="lightbox" onclick="closeLightbox()">
+  <img id="lb-img" src="" alt="">
+  <div id="lightbox-caption"></div>
+</div>
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-badge">6 DE ABRIL, 2026 · MISIÓN HISTÓRICA</div>
+    <div class="planet-wrap">
+      <div class="planet">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/400px-The_Earth_seen_from_Apollo_17.jpg"
+             onerror="this.style.display='none'" alt="Tierra desde el espacio">
+      </div>
+      <div class="planet-ring"></div>
+      <div class="planet-ring2"></div>
+    </div>
+    <h1>Rumbo a la Luna</h1>
+    <p class="hero-sub">Por primera vez en más de 50 años, cuatro astronautas viajaron alrededor de la Luna. ¡Explora la misión, elige tu astronauta y demuestra lo que sabes!</p>
+    <button class="btn-launch" onclick="goTo('crew')">INICIAR AVENTURA</button>
+  </div>
+  <div class="cards-grid">
+    <div class="card"><div class="card-icon">🌍</div><div class="card-num">406.773</div><div class="card-label">km de la Tierra — nuevo récord humano absoluto</div></div>
+    <div class="card"><div class="card-icon">🌑</div><div class="card-num">41 min</div><div class="card-label">Sin comunicación al cruzar la cara oculta de la Luna</div></div>
+    <div class="card"><div class="card-icon">📅</div><div class="card-num">+50 años</div><div class="card-label">Sin humanos cerca de la Luna desde el Apolo 17 en 1972</div></div>
+    <div class="card"><div class="card-icon">📷</div><div class="card-num">32</div><div class="card-label">Cámaras en la nave Orión para capturarlo todo</div></div>
+  </div>
+</div>
+</div>
+
+<!-- CREW -->
+<div class="screen" id="s-crew">
+<div class="wrap">
+  <div class="sec-title">Tripulación real</div>
+  <p style="color:var(--muted);margin-bottom:1.5rem;font-size:0.88rem;">Haz clic en un astronauta para conocerlo.</p>
+  <div class="crew-grid">
+    <div class="crew-card" onclick="selectCrew(0)"><div class="crew-avatar">👨‍✈️</div><div class="crew-name">Reid Wiseman</div><div class="crew-role">Comandante</div><div class="crew-country">EE.UU.</div></div>
+    <div class="crew-card" onclick="selectCrew(1)"><div class="crew-avatar">✈️</div><div class="crew-name">Victor Glover</div><div class="crew-role">Piloto</div><div class="crew-country">EE.UU.</div></div>
+    <div class="crew-card" onclick="selectCrew(2)"><div class="crew-avatar">📷</div><div class="crew-name">Christina Koch</div><div class="crew-role">Especialista</div><div class="crew-country">EE.UU.</div></div>
+    <div class="crew-card" onclick="selectCrew(3)"><div class="crew-avatar">🇨🇦</div><div class="crew-name">Jeremy Hansen</div><div class="crew-role">Especialista</div><div class="crew-country">Canadá</div></div>
+  </div>
+  <div class="crew-info-box" id="crew-info">
+    <div class="crew-info-name" id="ci-name"></div>
+    <div class="crew-info-bio" id="ci-bio"></div>
+  </div>
+  <div style="margin-top:2rem;"><button class="btn-space solid" onclick="goTo('explorer')">Explorar la misión →</button></div>
+</div>
+</div>
+
+<!-- EXPLORER -->
+<div class="screen" id="s-explorer">
+<div class="wrap">
+  <div class="sec-title">La misión</div>
+  <div class="exp-tabs">
+    <button class="exp-tab active" onclick="showFact('f-records',this)">Récords</button>
+    <button class="exp-tab" onclick="showFact('f-luna',this)">Cara oculta</button>
+    <button class="exp-tab" onclick="showFact('f-nave',this)">La nave</button>
+    <button class="exp-tab" onclick="showFact('f-ciencia',this)">Ciencia</button>
+    <button class="exp-tab" onclick="showFact('f-regreso',this)">Regreso</button>
+  </div>
+  <div class="fact-panel active" id="f-records">
+    <div class="fact-item"><div class="fact-item-title">Nuevo récord humano</div><span class="big-num">406.773 km</span><div class="fact-item-body">La mayor distancia a la que han llegado seres humanos. El anterior récord era del Apolo 13 (1970) con 400.171 km. Artemis II lo batió el 6 de abril de 2026.</div></div>
+    <div class="fact-item"><div class="fact-item-title">Vuelta a la Luna tras 50 años</div><div class="fact-item-body">La última misión tripulada cerca de la Luna fue el Apolo 17 en 1972. ¡Tus abuelos todavía eran jóvenes! Artemis II cerró esa enorme brecha de medio siglo.</div></div>
+    <div class="fact-item"><div class="fact-item-title">10 días en el espacio</div><div class="fact-item-body">Despegaron el 2 de abril y regresan el 10 de abril. No alunizaron — rodearon la Luna y volvieron para preparar el camino a futuras misiones.</div></div>
+  </div>
+  <div class="fact-panel" id="f-luna">
+    <div class="fact-item"><div class="fact-item-title">La cara que nadie ve</div><div class="fact-item-body">La Luna siempre muestra la misma cara a la Tierra. Su lado oculto nunca puede verse desde nuestro planeta. Los astronautas lo sobrevolaron durante 6 horas el 6 de abril de 2026.</div></div>
+    <div class="fact-item"><div class="fact-item-title">41 minutos sin comunicación</div><div class="fact-item-body">Al pasar por detrás de la Luna, la nave perdió toda señal de radio con Houston durante 41 minutos. La Luna bloqueaba las ondas. Fue un momento de máxima tensión en el control de misión.</div></div>
+    <div class="fact-item"><div class="fact-item-title">La cuenca Oriental</div><div class="fact-item-body">Fotografiaron un cráter gigante llamado Cuenca Oriental — casi 1.000 km de diámetro. Solo sondas robóticas lo habían visto antes. Christina Koch dijo que "no se parece en nada a la Luna que ves desde la Tierra".</div></div>
+  </div>
+  <div class="fact-panel" id="f-nave">
+    <div class="fact-item"><div class="fact-item-title">La cápsula Orión</div><div class="fact-item-body">La nave se llama Orión (como la constelación). Tiene 32 cámaras y transmitió en directo la cara oculta de la Luna, la Tierra como creciente, y la vida dentro de la cápsula.</div></div>
+    <div class="fact-item"><div class="fact-item-title">Cámaras profesionales Nikon</div><div class="fact-item-body">Los astronautas usaron Nikon D5 y Nikon Z9 con objetivos de hasta 400 mm. Con ellas fotografiaron cráteres, montañas y la Cuenca Oriental con detalle científico.</div></div>
+    <div class="fact-item"><div class="fact-item-title">El cohete SLS</div><div class="fact-item-body">La nave fue lanzada por el Space Launch System (SLS), el cohete más potente que ha construido la NASA. Es más alto que la Sagrada Familia de Barcelona.</div></div>
+  </div>
+  <div class="fact-panel" id="f-ciencia">
+    <div class="fact-item"><div class="fact-item-title">Observación lunar directa</div><div class="fact-item-body">Los astronautas anotaron variaciones de color y brillo en la superficie lunar en tiempo real. Esto ayudará a interpretar imágenes de sondas automáticas en el futuro.</div></div>
+    <div class="fact-item"><div class="fact-item-title">Eclipse solar desde el espacio</div><div class="fact-item-body">Durante el sobrevuelo de la cara oculta, vivieron un eclipse solar. La Nikon Z9 tenía una misión especial: fotografiar la corona del Sol durante este evento único.</div></div>
+    <div class="fact-item"><div class="fact-item-title">Cráteres estudiados</div><div class="fact-item-body">Examinaron el cráter Ohm (64 km de diámetro), el cráter Pierazzo (9 km), y la estructura concéntrica de la Cuenca Oriental. Jeremy Hansen dijo que "podrías quedarte mirándola horas".</div></div>
+  </div>
+  <div class="fact-panel" id="f-regreso">
+    <div class="fact-item"><div class="fact-item-title">El efecto honda</div><div class="fact-item-body">Para volver a la Tierra, la nave usó la gravedad de la Luna como catapulta. Se llama "efecto honda gravitacional" y aumenta la velocidad sin gastar combustible extra.</div></div>
+    <div class="fact-item"><div class="fact-item-title">Amerizaje en el Pacífico</div><div class="fact-item-body">La cápsula Orión cae en paracaídas al océano Pacífico, cerca de San Diego (California). Un barco espera para recogerla. Igual que hacía la NASA en los años 70.</div></div>
+    <div class="fact-item"><div class="fact-item-title">El camino a Artemis III</div><div class="fact-item-body">Artemis II prepara el alunizaje de Artemis III, que intentará llevar humanos a la superficie de la Luna por primera vez desde 1972 — e incluirá por primera vez a una mujer.</div></div>
+  </div>
+  <div style="margin-top:1.5rem;display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="btn-space solid" onclick="goTo('gallery')">Ver fotos →</button>
+    <button class="btn-space" onclick="goTo('sim')">Simulador de trayectoria</button>
+  </div>
+</div>
+</div>
+
+<!-- GALLERY -->
+<div class="screen" id="s-gallery">
+<div class="wrap">
+  <div class="sec-title">Fotos reales</div>
+  <p style="color:var(--muted);margin-bottom:1.25rem;font-size:0.88rem;">Imágenes históricas del espacio y la Luna. Haz clic para ampliarlas.</p>
+  <div class="nasa-gallery" id="nasa-gallery"></div>
+  <div style="margin-top:1.5rem;"><button class="btn-space solid" onclick="goTo('sim')">Al simulador →</button></div>
+</div>
+</div>
+
+<!-- SIMULATOR -->
+<div class="screen" id="s-sim">
+<div class="wrap">
+  <div class="sec-title">Simulador de trayectoria</div>
+  <p style="color:var(--muted);margin-bottom:1rem;font-size:0.88rem;">Mueve el deslizador para ver el recorrido real de Artemis II: Tierra → Luna → cara oculta → regreso.</p>
+  <div class="traj-controls">
+    <span style="font-size:12px;color:var(--muted);white-space:nowrap;">Día del viaje:</span>
+    <input type="range" id="traj-slider" min="0" max="100" value="0" oninput="updateTraj(this.value)" style="flex:1;">
+    <span style="font-family:'Orbitron',monospace;font-size:12px;color:var(--blue);min-width:50px;" id="traj-day">Día 1</span>
+  </div>
+  <div id="traj-canvas-wrap"><canvas id="traj-canvas" height="320"></canvas></div>
+  <div class="traj-info">
+    <div class="traj-stat"><div class="traj-stat-label">Fecha</div><div class="traj-stat-val" id="t-date">2 abr</div></div>
+    <div class="traj-stat"><div class="traj-stat-label">Distancia a la Tierra</div><div class="traj-stat-val" id="t-dist">0 km</div></div>
+    <div class="traj-stat"><div class="traj-stat-label">Fase</div><div class="traj-stat-val" id="t-phase" style="font-size:11px;">Lanzamiento</div></div>
+    <div class="traj-stat"><div class="traj-stat-label">Velocidad aprox.</div><div class="traj-stat-val" id="t-speed">39.000 km/h</div></div>
+  </div>
+  <div style="margin-top:1.5rem;"><button class="btn-space solid" onclick="goTo('game')">¡Al juego! →</button></div>
+</div>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="s-game">
+<div class="wrap">
+  <div class="sec-title">Pilota la Orión</div>
+  <p style="color:var(--muted);margin-bottom:1rem;font-size:0.88rem;">Esquiva los asteroides y llega a la Luna. Flechas del teclado o botones táctiles.</p>
+  <div id="game-wrap">
+    <canvas id="game-canvas" height="380"></canvas>
+    <div class="game-hud">
+      <div class="hud-stat">PUNTOS: <span id="g-score">0</span></div>
+      <div class="hud-stat">VIDAS: <span id="g-lives">❤️❤️❤️</span></div>
+      <div class="hud-stat">KM: <span id="g-dist">0</span></div>
+    </div>
+    <div id="game-overlay">
+      <h2>PILOTA LA ORIÓN</h2>
+      <p>Esquiva asteroides y llega a la Luna.<br>🖥️ Teclas ← → del teclado<br>📱 Botones de abajo en móvil</p>
+      <button class="btn-space solid" onclick="startGame()">DESPEGAR</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:1rem;">
+    <button class="btn-space" id="btn-left" style="font-size:1.2rem;padding:12px 28px;">◀</button>
+    <button class="btn-space" id="btn-right" style="font-size:1.2rem;padding:12px 28px;">▶</button>
+  </div>
+  <div style="margin-top:1.5rem;"><button class="btn-space solid" onclick="goTo('quiz')">Al quiz →</button></div>
+</div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="s-quiz">
+<div class="wrap">
+  <div class="sec-title">Quiz espacial</div>
+  <div id="quiz-main">
+    <div class="quiz-header">
+      <span style="font-size:12px;color:var(--muted)" id="q-counter">Pregunta 1 de 8</span>
+      <span style="font-family:'Orbitron',monospace;font-size:12px;color:var(--gold)" id="q-score-disp">0 pts</span>
+    </div>
+    <div class="quiz-progress-wrap"><div class="quiz-progress-fill" id="q-progress" style="width:0%"></div></div>
+    <div class="q-text" id="q-text"></div>
+    <div id="q-opts"></div>
+    <div class="q-feedback" id="q-feedback"></div>
+    <div style="margin-top:1rem;">
+      <button class="btn-space solid" id="btn-next-q" style="display:none;" onclick="nextQ()">Siguiente →</button>
+    </div>
+  </div>
+  <div id="quiz-result" style="display:none;text-align:center;">
+    <div class="sec-title" style="justify-content:center;margin-bottom:1.5rem;">Misión completada</div>
+    <div class="result-ring"><div class="result-ring-num" id="r-score"></div><div class="result-ring-label">aciertos</div></div>
+    <div class="stars-row" id="r-stars"></div>
+    <div class="fact-item" style="text-align:left;margin-bottom:1.5rem;"><div class="fact-item-body" id="r-msg"></div></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn-space" onclick="resetQuiz()">Repetir quiz</button>
+      <button class="btn-space solid" onclick="goTo('home')">Volver al inicio</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// STARS
+(function() {
+  var c = document.getElementById('stars-canvas');
+  var ctx = c.getContext('2d');
+  var stars = [];
+  function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  for (var i = 0; i < 200; i++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random()*1.3+0.2, a: Math.random()*0.7+0.1 });
+  var t = 0;
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(function(s) {
+      ctx.beginPath(); ctx.arc(s.x*c.width, s.y*c.height, s.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,'+s.a+')'; ctx.fill();
+    });
+    t++;
+    if (t % 80 === 0) { var s = stars[Math.floor(Math.random()*stars.length)]; s.a = Math.random()*0.7+0.1; }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// NAV
+var curScreen = 'home';
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('s-'+id).classList.add('active');
+  var map = {home:0,crew:1,explorer:2,gallery:3,sim:4,game:5,quiz:6};
+  if (map[id] !== undefined) document.querySelectorAll('.nav-tab')[map[id]].classList.add('active');
+  window.scrollTo(0,0);
+  curScreen = id;
+  if (id === 'sim') setTimeout(function() { initTraj(); }, 80);
+  if (id === 'gallery') initGallery();
+  if (id === 'quiz' && !quizInited) { quizInited = true; renderQ(); }
+}
+
+// CREW
+var crewData = [
+  { name:'Reid Wiseman — Comandante · NASA', bio:'Piloto de caza de la Marina de EE.UU. y astronauta veterano. Lideró a la tripulación durante todo el viaje de 10 días, incluido el tenso sobrevuelo de la cara oculta de la Luna. Dijo: "Esta misión será recordada como el momento en que la gente empezó a creer que EE.UU. puede hacer lo casi imposible."' },
+  { name:'Victor Glover — Piloto · NASA', bio:'Piloto de combate y el primer astronauta afroamericano en una misión de larga duración en la ISS. Durante el sobrevuelo lunar declaró: "Todo un equipo de personas en todo el mundo logró esto, y solo queremos darles las gracias a todos." Demostró que el espacio es de la humanidad entera.' },
+  { name:'Christina Koch — Especialista · NASA', bio:'Tiene el récord de estancia más larga en el espacio para una mujer. Responsable de gran parte de las observaciones científicas. Describió la cara oculta de la Luna como algo que "no se parece en nada a la imagen que ves desde la Tierra". Su voz fue la primera en escucharse al recuperar la señal.' },
+  { name:'Jeremy Hansen — Especialista · CSA Canada', bio:'Primer astronauta canadiense en volar a la Luna. Al ver la Cuenca Oriental exclamó: "Es sencillamente enorme, supercompleja, y podrías quedarte mirándola durante horas." Representa el carácter internacional del programa Artemis, fruto de la colaboración entre NASA y la Agencia Espacial Canadiense.' }
+];
+function selectCrew(i) {
+  document.querySelectorAll('.crew-card').forEach(function(c) { c.classList.remove('selected'); });
+  document.querySelectorAll('.crew-card')[i].classList.add('selected');
+  document.getElementById('ci-name').textContent = crewData[i].name;
+  document.getElementById('ci-bio').textContent = crewData[i].bio;
+  document.getElementById('crew-info').style.display = 'block';
+}
+
+// EXPLORER
+function showFact(id, btn) {
+  document.querySelectorAll('.fact-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.exp-tab').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// GALLERY
+var nasaImgs = [
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/600px-The_Earth_seen_from_Apollo_17.jpg', cap:'La Tierra fotografiada desde el espacio profundo — la icónica "Blue Marble" del Apolo 17. Artemis II ofreció vistas similares por primera vez en 50 años.' },
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/NASA_Apollo_8_Dec_24_1968.jpg/600px-NASA_Apollo_8_Dec_24_1968.jpg', cap:'"Earthrise" — la Tierra saliendo por el horizonte lunar. Una de las fotografías más famosas de la historia, tomada en el Apolo 8 (1968). Artemis II recreó vistas similares.' },
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/600px-FullMoon2010.jpg', cap:'La Luna llena vista desde la Tierra. El 6 de abril de 2026, la misión Artemis II rodeó este satélite y sobrevoló su cara oculta por primera vez en 50 años.' },
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Moonrise_over_the_Pacific_Ocean.jpg/600px-Moonrise_over_the_Pacific_Ocean.jpg', cap:'La Luna sobre el océano Pacífico. La cápsula Orión amerizará precisamente en este océano, cerca de San Diego, al final del viaje de 10 días.' },
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg/600px-Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg', cap:'La nebulosa Orión, que da nombre a la cápsula de la misión. La nave Orión fue diseñada para llevar humanos más allá de la órbita terrestre.' },
+  { url:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Astronaut-Suit.jpg/400px-Astronaut-Suit.jpg', cap:'Traje espacial de astronauta de la NASA. Los cuatro miembros de Artemis II usaron trajes de nueva generación probados durante la misión.' }
+];
+var galleryInited = false;
+function initGallery() {
+  if (galleryInited) return;
+  galleryInited = true;
+  var g = document.getElementById('nasa-gallery');
+  g.innerHTML = '';
+  nasaImgs.forEach(function(img) {
+    var div = document.createElement('div');
+    div.className = 'nasa-img-card';
+    div.onclick = function() { openLightbox(img.url, img.cap); };
+    var el = document.createElement('img');
+    el.alt = img.cap; el.src = img.url;
+    el.onerror = function() { this.parentNode.style.display='none'; };
+    var cap = document.createElement('div');
+    cap.className = 'nasa-img-caption'; cap.textContent = img.cap;
+    div.appendChild(el); div.appendChild(cap); g.appendChild(div);
+  });
+}
+function openLightbox(url, cap) {
+  document.getElementById('lb-img').src = url;
+  document.getElementById('lightbox-caption').textContent = cap;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+// TRAJECTORY SIMULATOR
+var trajPoints = [
+  {pct:0,  day:'Día 1',   date:'2 abr', dist:'0',       phase:'Lanzamiento',             speed:'39.000 km/h'},
+  {pct:15, day:'Día 2',   date:'3 abr', dist:'100.000',  phase:'Camino a la Luna',         speed:'11.000 km/h'},
+  {pct:30, day:'Día 3',   date:'4 abr', dist:'200.000',  phase:'Camino a la Luna',         speed:'8.500 km/h'},
+  {pct:45, day:'Día 4',   date:'5 abr', dist:'320.000',  phase:'Influencia lunar',         speed:'3.000 km/h'},
+  {pct:55, day:'Día 5-6', date:'6 abr', dist:'380.000',  phase:'Aproximación lunar',      speed:'2.500 km/h'},
+  {pct:63, day:'Día 6',   date:'6 abr', dist:'406.773',  phase:'CARA OCULTA — SIN SEÑAL', speed:'2.200 km/h'},
+  {pct:72, day:'Día 7',   date:'7 abr', dist:'300.000',  phase:'Efecto honda — regreso',  speed:'4.000 km/h'},
+  {pct:83, day:'Día 8',   date:'8 abr', dist:'180.000',  phase:'Regreso a la Tierra',     speed:'7.500 km/h'},
+  {pct:92, day:'Día 9',   date:'9 abr', dist:'70.000',   phase:'Aproximación a la Tierra', speed:'10.000 km/h'},
+  {pct:100,day:'Día 10',  date:'10 abr',dist:'0',        phase:'Amerizaje en el Pacífico', speed:'40.000 km/h'}
+];
+
+function initTraj() {
+  var c = document.getElementById('traj-canvas');
+  c.width = c.offsetWidth;
+  drawTraj(0);
+}
+
+function updateTraj(v) {
+  var c = document.getElementById('traj-canvas');
+  if (c.width < 10) c.width = c.offsetWidth;
+  drawTraj(parseInt(v));
+  var v2 = parseInt(v), best = trajPoints[0];
+  trajPoints.forEach(function(d) { if (Math.abs(d.pct-v2) < Math.abs(best.pct-v2)) best = d; });
+  document.getElementById('traj-day').textContent = best.day;
+  document.getElementById('t-date').textContent = best.date;
+  document.getElementById('t-dist').textContent = best.dist + ' km';
+  document.getElementById('t-phase').textContent = best.phase;
+  document.getElementById('t-speed').textContent = best.speed;
+}
+
+function bp(p0,p1,p2,p3,t) { var m=1-t; return m*m*m*p0+3*m*m*t*p1+3*m*t*t*p2+t*t*t*p3; }
+
+function drawTraj(pct) {
+  var c = document.getElementById('traj-canvas');
+  var ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
+
+  ctx.fillStyle = '#050e25'; ctx.fillRect(0,0,W,H);
+
+  // Background stars
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  for (var i=0; i<70; i++) {
+    ctx.beginPath(); ctx.arc((i*137.5)%W,(i*91.3)%H,0.8,0,Math.PI*2); ctx.fill();
+  }
+
+  var ex=75, ey=H/2, mx=W-75, my=H/2;
+
+  // Earth
+  var eg = ctx.createRadialGradient(ex-10,ey-10,5,ex,ey,36);
+  eg.addColorStop(0,'#6ec6ff'); eg.addColorStop(0.5,'#1a6fd4'); eg.addColorStop(1,'#020817');
+  ctx.beginPath(); ctx.arc(ex,ey,36,0,Math.PI*2); ctx.fillStyle=eg; ctx.fill();
+  ctx.strokeStyle='rgba(59,158,255,0.4)'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#7a9bc8'; ctx.font='11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('TIERRA',ex,ey+50);
+
+  // Moon
+  var mg = ctx.createRadialGradient(mx-8,my-8,3,mx,my,26);
+  mg.addColorStop(0,'#d0d8e8'); mg.addColorStop(0.6,'#8899aa'); mg.addColorStop(1,'#3a4455');
+  ctx.beginPath(); ctx.arc(mx,my,26,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
+  ctx.strokeStyle='rgba(180,200,220,0.3)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#7a9bc8'; ctx.fillText('LUNA',mx,my+40);
+
+  var cp1x=W*0.33, cp1y=H*0.12, cp2x=W*0.7, cp2y=H*0.06;
+  var cp4x=W*0.7,  cp4y=H*0.92, cp5x=W*0.33, cp5y=H*0.88;
+
+  // Dotted full path
+  ctx.setLineDash([4,7]);
+  ctx.strokeStyle='rgba(59,158,255,0.18)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(ex+38,ey);
+  ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,mx,my-28);
+  ctx.arc(mx,my,28,-Math.PI/2,Math.PI/2,false);
+  ctx.bezierCurveTo(cp4x,cp4y,cp5x,cp5y,ex+38,ey);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  var t = pct/100;
+  var shipX, shipY, dir='fwd';
+
+  if (t < 0.5) {
+    var nt=t*2; shipX=bp(ex+38,cp1x,cp2x,mx,nt); shipY=bp(ey,cp1y,cp2y,my-28,nt);
+  } else if (t < 0.65) {
+    var nt2=(t-0.5)/0.15, ang=-Math.PI/2+nt2*Math.PI;
+    shipX=mx+Math.cos(ang)*28; shipY=my+Math.sin(ang)*28; dir='moon';
+  } else {
+    var nt3=(t-0.65)/0.35; shipX=bp(mx,cp4x,cp5x,ex+38,nt3); shipY=bp(my+28,cp4y,cp5y,ey,nt3); dir='ret';
+  }
+
+  // Traveled path
+  ctx.strokeStyle='rgba(59,158,255,0.9)'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  if (t<0.5) { ctx.moveTo(ex+38,ey); ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,shipX,shipY); }
+  else if (t<0.65) {
+    ctx.moveTo(ex+38,ey); ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,mx,my-28);
+    ctx.arc(mx,my,28,-Math.PI/2,-Math.PI/2+((t-0.5)/0.15)*Math.PI,false);
+  } else {
+    ctx.moveTo(ex+38,ey); ctx.bezierCurveTo(cp1x,cp1y,cp2x,cp2y,mx,my-28);
+    ctx.arc(mx,my,28,-Math.PI/2,Math.PI/2,false);
+    ctx.bezierCurveTo(cp4x,cp4y,cp5x,cp5y,shipX,shipY);
+  }
+  ctx.stroke();
+
+  // Milestone: record
+  if (t >= 0.6 && t <= 0.68) {
+    ctx.fillStyle='rgba(245,183,49,0.9)'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('★ RÉCORD 406.773 km',mx-50,my-50);
+  }
+
+  // Ship
+  ctx.save(); ctx.translate(shipX,shipY);
+  if (dir==='ret') ctx.rotate(Math.PI);
+  ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-9,-7); ctx.lineTo(-6,0); ctx.lineTo(-9,7); ctx.closePath();
+  ctx.fillStyle='#f5b731'; ctx.fill();
+  ctx.restore();
+
+  // No signal label
+  if (t>=0.5 && t<=0.65) {
+    ctx.fillStyle='rgba(255,78,78,0.9)'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('SIN SEÑAL DE RADIO',shipX,shipY-16);
+  }
+}
+
+window.addEventListener('resize',function() {
+  if (curScreen==='sim') { var c=document.getElementById('traj-canvas'); c.width=c.offsetWidth; updateTraj(document.getElementById('traj-slider').value); }
+});
+
+// ASTEROID GAME
+var gameRunning=false, gameAnim=null;
+var ship={x:0,y:0,w:30,h:30,speed:5};
+var asteroids=[], particles=[];
+var gScore=0, gLives=3, gDist=0;
+var keys={};
+var GW=0, GH=0, fc=0, moonReached=false;
+
+function startGame() {
+  document.getElementById('game-overlay').style.display='none';
+  var c=document.getElementById('game-canvas');
+  c.width=c.offsetWidth; GW=c.width; GH=c.height;
+  ship.x=GW/2-ship.w/2; ship.y=GH-90;
+  asteroids=[]; particles=[];
+  gScore=0; gLives=3; gDist=0; fc=0; moonReached=false;
+  gameRunning=true;
+  if (gameAnim) cancelAnimationFrame(gameAnim);
+  gameAnim=requestAnimationFrame(gameStep);
+}
+
+document.addEventListener('keydown',function(e){keys[e.key]=true;});
+document.addEventListener('keyup',function(e){keys[e.key]=false;});
+
+(function() {
+  var bl=document.getElementById('btn-left'), br=document.getElementById('btn-right');
+  function on(btn,k) {
+    btn.addEventListener('touchstart',function(e){e.preventDefault();keys[k]=true;});
+    btn.addEventListener('touchend',function(){keys[k]=false;});
+    btn.addEventListener('mousedown',function(){keys[k]=true;});
+    btn.addEventListener('mouseup',function(){keys[k]=false;});
+  }
+  on(bl,'ArrowLeft'); on(br,'ArrowRight');
+})();
+
+function spawnAsteroid() {
+  asteroids.push({x:Math.random()*(GW-40)+20,y:-30,r:Math.random()*15+9,vx:(Math.random()-0.5)*2,vy:Math.random()*2+1.5+gDist*0.0008,rot:0,drot:(Math.random()-0.5)*0.08});
+}
+function spawnParticles(x,y) {
+  for(var i=0;i<10;i++){var a=Math.random()*Math.PI*2,s=Math.random()*3+1;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,r:Math.random()*3+1});}
+}
+
+function gameStep() {
+  if (!gameRunning) return;
+  fc++;
+  var c=document.getElementById('game-canvas');
+  var ctx=c.getContext('2d');
+  ctx.fillStyle='#050e25'; ctx.fillRect(0,0,GW,GH);
+
+  // Stars
+  ctx.fillStyle='rgba(255,255,255,0.45)';
+  for(var i=0;i<60;i++){var sx=(i*137.5+fc*0.12)%GW,sy=(i*97.3+fc*0.5)%GH;ctx.beginPath();ctx.arc(sx,sy,0.7,0,Math.PI*2);ctx.fill();}
+
+  // Moon (target)
+  var mp=Math.min(gDist/900,1);
+  var moonY=-40+mp*(GH*0.18+40);
+  var mg=ctx.createRadialGradient(GW/2-8,moonY-8,4,GW/2,moonY,32);
+  mg.addColorStop(0,'#d0d8e8');mg.addColorStop(1,'#3a4455');
+  ctx.beginPath();ctx.arc(GW/2,moonY,32,0,Math.PI*2);ctx.fillStyle=mg;ctx.fill();
+  if(mp<1){ctx.fillStyle='rgba(59,158,255,0.6)';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('LUNA',GW/2,moonY+48);}
+  if(mp>=1&&!moonReached){moonReached=true;gameWin();return;}
+
+  // Move ship
+  if(keys['ArrowLeft']&&ship.x>0)ship.x-=ship.speed;
+  if(keys['ArrowRight']&&ship.x<GW-ship.w)ship.x+=ship.speed;
+
+  var spawnRate=Math.max(22-Math.floor(gDist/80),7);
+  if(fc%spawnRate===0)spawnAsteroid();
+
+  for(var j=asteroids.length-1;j>=0;j--){
+    var a=asteroids[j];a.x+=a.vx;a.y+=a.vy;a.rot+=a.drot;
+    if(a.y>GH+50){asteroids.splice(j,1);continue;}
+    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.rot);
+    ctx.beginPath();
+    for(var k=0;k<8;k++){var ang=(k/8)*Math.PI*2,rr=a.r*(0.7+Math.sin(k*2.3)*0.3);if(k===0)ctx.moveTo(Math.cos(ang)*rr,Math.sin(ang)*rr);else ctx.lineTo(Math.cos(ang)*rr,Math.sin(ang)*rr);}
+    ctx.closePath();ctx.fillStyle='#556677';ctx.fill();ctx.strokeStyle='#8899aa';ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+    var dx=a.x-(ship.x+ship.w/2),dy=a.y-(ship.y+ship.h/2);
+    if(Math.sqrt(dx*dx+dy*dy)<a.r+11){spawnParticles(a.x,a.y);asteroids.splice(j,1);gLives--;updateHUD();if(gLives<=0){gameOver();return;}}
+  }
+
+  for(var p=particles.length-1;p>=0;p--){
+    var pt=particles[p];pt.x+=pt.vx;pt.y+=pt.vy;pt.life-=0.05;
+    if(pt.life<=0){particles.splice(p,1);continue;}
+    ctx.beginPath();ctx.arc(pt.x,pt.y,pt.r*pt.life,0,Math.PI*2);
+    ctx.fillStyle='rgba(255,180,50,'+pt.life+')';ctx.fill();
+  }
+
+  // Ship
+  var sx=ship.x+ship.w/2,sy=ship.y+ship.h/2;
+  ctx.save();ctx.translate(sx,sy);
+  ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(-11,13);ctx.lineTo(-5,9);ctx.lineTo(0,11);ctx.lineTo(5,9);ctx.lineTo(11,13);ctx.closePath();
+  ctx.fillStyle='#3b9eff';ctx.fill();ctx.strokeStyle='#b5d4f4';ctx.lineWidth=1;ctx.stroke();
+  if(fc%4<2){ctx.beginPath();ctx.moveTo(-5,13);ctx.lineTo(0,21+Math.random()*5);ctx.lineTo(5,13);ctx.fillStyle='#f5b731';ctx.fill();}
+  ctx.restore();
+
+  gDist++;gScore=Math.floor(gDist*0.12);
+  if(fc%8===0)updateHUD();
+  gameAnim=requestAnimationFrame(gameStep);
+}
+
+function updateHUD() {
+  document.getElementById('g-score').textContent=gScore;
+  document.getElementById('g-lives').textContent='❤️'.repeat(Math.max(0,gLives));
+  document.getElementById('g-dist').textContent=(Math.floor(gDist*400)).toLocaleString();
+}
+function gameOver() {
+  gameRunning=false;
+  var ov=document.getElementById('game-overlay');ov.style.display='flex';
+  ov.innerHTML='<h2 style="color:var(--red)">MISIÓN ABORTADA</h2><p style="color:var(--muted)">Puntuación: '+gScore+'<br>¡Inténtalo de nuevo!</p><button class="btn-space solid" onclick="startGame()">REINTENTAR</button>';
+}
+function gameWin() {
+  gameRunning=false;
+  var ov=document.getElementById('game-overlay');ov.style.display='flex';
+  ov.innerHTML='<h2 style="color:var(--green)">¡LLEGASTE A LA LUNA!</h2><p style="color:var(--muted)">Puntuación: '+gScore+'<br>¡Eres un auténtico astronauta!</p><button class="btn-space solid" onclick="startGame()">VOLAR DE NUEVO</button>';
+}
+
+// QUIZ
+var questions=[
+  {q:'¿Cuánto tiempo estuvieron los astronautas sin poder hablar con la Tierra al pasar por la cara oculta de la Luna?',opts:['5 minutos','41 minutos','2 horas','Todo el viaje'],c:1,fb:'¡Correcto! La Luna bloqueó las señales de radio durante 41 minutos. Sin mensajes, sin música, sin nada.'},
+  {q:'¿Cómo se llama la cápsula en la que viajaron los astronautas de Artemis II?',opts:['Apollo','Discovery','Orión','Endeavour'],c:2,fb:'¡Sí! La nave se llama Orión, como la constelación. Tiene 32 cámaras a bordo.'},
+  {q:'¿A cuántos kilómetros de la Tierra llegaron los astronautas (récord absoluto)?',opts:['100.000 km','200.000 km','406.773 km','1.000.000 km'],c:2,fb:'¡Exacto! 406.773 km, superando el récord del Apolo 13 de 1970.'},
+  {q:'¿Cuántos años llevábamos sin que humanos se acercaran tanto a la Luna?',opts:['10 años','25 años','Más de 50 años','100 años'],c:2,fb:'Correcto. El último viaje fue el Apolo 17 en 1972. ¡Más de 50 años de espera!'},
+  {q:'¿Qué es la Cuenca Oriental que fotografiaron los astronautas?',opts:['Un mar de agua lunar','Un cráter gigante de casi 1.000 km','Una montaña muy alta','Una base secreta'],c:1,fb:'¡Sí! Un cráter enorme formado hace 3.800 millones de años, nunca visto antes por ojos humanos.'},
+  {q:'¿De qué país es Jeremy Hansen, el único no estadounidense de la misión?',opts:['Australia','Reino Unido','Canadá','Francia'],c:2,fb:'Canadá. Jeremy Hansen fue el primer astronauta canadiense en volar a la Luna.'},
+  {q:'¿Cómo se llama el truco que usó la nave para ganar velocidad de vuelta a la Tierra?',opts:['Turbo lunar','Efecto honda gravitacional','Motor de antimateria','Salto al hiperespacio'],c:1,fb:'¡Correcto! El efecto honda gravitacional usa la gravedad de la Luna como catapulta natural.'},
+  {q:'¿Dónde amerizará la cápsula Orión al volver a la Tierra?',opts:['Océano Atlántico','Mar Mediterráneo','Océano Pacífico cerca de San Diego','Río Amazonas'],c:2,fb:'Exacto. Cae en paracaídas al Pacífico y un barco la recoge, igual que en la era Apolo.'}
+];
+var qIndex=0,qScore=0,qAnswered=false,quizInited=false;
+
+function renderQ() {
+  var q=questions[qIndex];
+  document.getElementById('q-counter').textContent='Pregunta '+(qIndex+1)+' de '+questions.length;
+  document.getElementById('q-score-disp').textContent=qScore+' pts';
+  document.getElementById('q-progress').style.width=Math.round((qIndex/questions.length)*100)+'%';
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('q-feedback').style.display='none';
+  document.getElementById('btn-next-q').style.display='none';
+  document.getElementById('btn-next-q').textContent=qIndex===questions.length-1?'Ver resultado':'Siguiente →';
+  var html='';
+  q.opts.forEach(function(o,i){html+='<button class="q-opt" id="qo'+i+'" onclick="answerQ('+i+')">'+o+'</button>';});
+  document.getElementById('q-opts').innerHTML=html;
+  qAnswered=false;
+}
+function answerQ(i) {
+  if(qAnswered)return;qAnswered=true;
+  var q=questions[qIndex];
+  document.querySelectorAll('.q-opt').forEach(function(b){b.disabled=true;});
+  var fb=document.getElementById('q-feedback');
+  if(i===q.c){qScore+=10;document.getElementById('qo'+i).classList.add('correct');fb.className='q-feedback ok';fb.textContent='✓ '+q.fb;}
+  else{document.getElementById('qo'+i).classList.add('wrong');document.getElementById('qo'+q.c).classList.add('correct');fb.className='q-feedback ko';fb.textContent='Casi... '+q.fb;}
+  fb.style.display='block';
+  document.getElementById('btn-next-q').style.display='inline-block';
+  document.getElementById('q-score-disp').textContent=qScore+' pts';
+}
+function nextQ() {
+  qIndex++;
+  if(qIndex>=questions.length)showResult();else renderQ();
+}
+function showResult() {
+  document.getElementById('quiz-main').style.display='none';
+  document.getElementById('quiz-result').style.display='block';
+  var pct=qScore/(questions.length*10);
+  document.getElementById('r-score').textContent=(qScore/10)+'/'+questions.length;
+  var n=pct>=0.9?5:pct>=0.7?4:pct>=0.5?3:pct>=0.3?2:1;
+  var stars='';
+  for(var i=0;i<5;i++)stars+=i<n?'<span style="color:#f5b731">★</span>':'<span style="color:#334">★</span>';
+  document.getElementById('r-stars').innerHTML=stars;
+  var msgs=['Sigue entrenando, cadete. La ciencia espacial exige mucho estudio.','Buen intento. Repasa la misión y vuelve a intentarlo.','¡Bien hecho! Sabes bastante sobre Artemis II.','¡Impresionante! Tienes madera de astronauta.','¡PERFECTO! Eres un genio espacial. La NASA te llama.'];
+  document.getElementById('r-msg').textContent=msgs[n-1];
+}
+function resetQuiz() {
+  qIndex=0;qScore=0;qAnswered=false;
+  document.getElementById('quiz-main').style.display='block';
+  document.getElementById('quiz-result').style.display='none';
+  renderQ();
+}
+</script>
+</body>
+</html>
